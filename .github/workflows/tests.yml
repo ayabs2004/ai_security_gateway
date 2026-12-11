@@ -1,0 +1,14 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt     # une seule commande : inclut le modèle spaCy
+      - run: pytest -q
+      - run: python demo/attacks/run_all.py          # les 9 scénarios red team doivent avoir le résultat attendu

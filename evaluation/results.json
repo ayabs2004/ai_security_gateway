@@ -1,0 +1,66 @@
+{
+  "profil probabiliste (défaut)": {
+    "auc": [
+      1.0,
+      5.438959822042073e-17
+    ],
+    "faux_positifs": [
+      0.0458,
+      0.035119225503988556
+    ],
+    "rappel": {
+      "outil jamais vu (heures ouvrées)": [
+        1.0,
+        0.0
+      ],
+      "outil habituel de nuit": [
+        1.0,
+        0.0
+      ],
+      "outil jamais vu de nuit": [
+        1.0,
+        0.0
+      ],
+      "destination externe (jamais vue)": [
+        1.0,
+        0.0
+      ],
+      "imitateur (indétectable)": [
+        0.0484,
+        0.04173056433838392
+      ]
+    }
+  },
+  "isolation forest (baseline)": {
+    "auc": [
+      0.71026025,
+      0.06174185646909235
+    ],
+    "faux_positifs": [
+      0.057800000000000004,
+      0.03373662698018283
+    ],
+    "rappel": {
+      "outil jamais vu (heures ouvrées)": [
+        0.08079999999999998,
+        0.0587823102642283
+      ],
+      "outil habituel de nuit": [
+        0.3492,
+        0.29367900844289163
+      ],
+      "outil jamais vu de nuit": [
+        0.36,
+        0.48
+      ],
+      "destination externe (jamais vue)": [
+        0.057999999999999996,
+        0.038262252939417984
+      ],
+      "imitateur (indétectable)": [
+        0.06280000000000001,
+        0.04349896550494046
+      ]
+    }
+  }
+}

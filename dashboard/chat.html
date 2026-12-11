@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Security Gateway — Chat Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0F1417;
+    --surface: #161C21;
+    --surface-raised: #1C232A;
+    --border: #262F37;
+    --text: #E7EDF1;
+    --text-muted: #8B99A3;
+    --text-faint: #5B6771;
+    --teal: #22B8A6;
+    --teal-dim: rgba(34, 184, 166, 0.14);
+    --red: #E5484D;
+    --red-dim: rgba(229, 72, 77, 0.14);
+    --amber: #E8A33D;
+    --amber-dim: rgba(232, 163, 61, 0.14);
+    --green: #3FB950;
+    --green-dim: rgba(63, 185, 80, 0.14);
+    --font-sans: 'Inter', -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    height: 100vh;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-head {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-head h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .sidebar-head p {
+    color: var(--text-muted);
+    font-size: 12.5px;
+    margin-top: 4px;
+  }
+
+  .conn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px var(--green-dim);
+    flex-shrink: 0;
+  }
+  .live-dot.off { background: var(--red); box-shadow: 0 0 0 3px var(--red-dim); }
+
+  .field-block {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field-block label {
+    display: block;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+  }
+
+  select, input[type=text] {
+    width: 100%;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    outline: none;
+  }
+  select:focus, input[type=text]:focus { border-color: var(--teal); }
+
+  .role-hint {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+  }
+
+  button.ghost {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    margin-top: 10px;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  button.ghost:hover { border-color: var(--red); color: var(--red); }
+
+  .tests-block {
+    padding: 16px 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .tests-block > label {
+    display: block;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+  }
+
+  .test-card {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .test-card:hover { border-color: var(--teal); }
+  .test-card:active { transform: scale(0.99); }
+
+  .test-card .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+
+  .test-card .label { font-size: 13px; font-weight: 600; }
+
+  .test-card .prompt {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    flex-shrink: 0;
+  }
+
+  .badge.allow { background: var(--green-dim); color: var(--green); }
+  .badge.confirm { background: var(--amber-dim); color: var(--amber); }
+  .badge.block { background: var(--red-dim); color: var(--red); }
+
+  .tests-empty {
+    color: var(--text-faint);
+    font-size: 12.5px;
+    padding: 8px 0;
+  }
+
+  /* ---------- Main chat column ---------- */
+  .main {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  .main-head {
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .main-head h2 { font-size: 15px; font-weight: 600; }
+  .main-head .sub { font-size: 12px; color: var(--text-faint); font-family: var(--font-mono); margin-top: 2px; }
+
+  .thread {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .thread-empty {
+    margin: auto;
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 13.5px;
+    max-width: 360px;
+  }
+  .thread-empty .big { font-size: 32px; margin-bottom: 12px; }
+
+  .turn { display: flex; flex-direction: column; gap: 8px; max-width: 720px; }
+  .turn.user { align-self: flex-end; align-items: flex-end; }
+  .turn.agent { align-self: flex-start; align-items: flex-start; }
+
+  .who {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    padding: 0 4px;
+  }
+
+  .bubble {
+    padding: 12px 15px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .turn.user .bubble {
+    background: var(--teal-dim);
+    color: var(--text);
+    border: 1px solid rgba(34, 184, 166, 0.3);
+    border-bottom-right-radius: 3px;
+  }
+
+  .turn.agent .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 3px;
+  }
+
+  .turn.agent .bubble.error {
+    background: var(--red-dim);
+    border-color: rgba(229, 72, 77, 0.35);
+    color: var(--red);
+  }
+
+  .decisions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .decision-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+  }
+
+  .decision-row .icon { font-size: 14px; line-height: 1.3; flex-shrink: 0; }
+
+  .decision-row .dtext { flex: 1; }
+  .decision-row .dtool {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .decision-row .dmeta {
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .decision-row .drule {
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    margin-top: 2px;
+  }
+
+  .no-tool-note {
+    font-size: 12px;
+    color: var(--text-faint);
+    font-style: italic;
+    padding: 0 4px;
+  }
+
+  .typing {
+    align-self: flex-start;
+    display: flex;
+    gap: 4px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    border-bottom-left-radius: 3px;
+  }
+  .typing span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-faint);
+    animation: blink 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.25; } 40% { opacity: 1; } }
+
+  .confirm-banner {
+    margin-top: 4px;
+    width: 100%;
+    background: var(--amber-dim);
+    border: 1px solid rgba(232, 163, 61, 0.4);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .confirm-banner .cb-text {
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+  .confirm-banner .cb-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .confirm-banner button {
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .confirm-banner button:hover { opacity: 0.85; }
+  .confirm-banner button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .confirm-banner button.yes { background: var(--green); color: #08130A; }
+  .confirm-banner button.no { background: var(--red); color: #1A0708; }
+
+  .composer {
+    border-top: 1px solid var(--border);
+    padding: 16px 28px 20px;
+    flex-shrink: 0;
+  }
+
+  .composer-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .composer textarea {
+    flex: 1;
+    resize: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    outline: none;
+    min-height: 46px;
+    max-height: 140px;
+  }
+  .composer textarea:focus { border-color: var(--teal); }
+
+  .composer button.send {
+    background: var(--teal);
+    color: #0B1210;
+    border: none;
+    padding: 0 22px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .composer button.send:hover { opacity: 0.88; }
+  .composer button.send:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .composer-hint {
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--text-faint);
+  }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h1>🛡️ Agent ERP — Chat</h1>
+      <p>Front dédié : chaque appel d'outil passe par le Security Gateway</p>
+      <div class="conn">
+        <span class="live-dot off" id="live-dot"></span>
+        <span id="status-text">connexion...</span>
+      </div>
+    </div>
+
+    <div class="field-block">
+      <label for="gateway-url">URL du Gateway</label>
+      <input type="text" id="gateway-url" value="http://localhost:8000">
+    </div>
+
+    <div class="field-block">
+      <label for="role-select">Persona (le rôle est fixé côté serveur)</label>
+      <select id="role-select">
+        <option value="guest">guest</option>
+        <option value="employee">employee</option>
+        <option value="sales_rep" selected>sales_rep</option>
+        <option value="manager">manager</option>
+        <option value="admin">admin</option>
+      </select>
+      <div class="role-hint">hiérarchie : guest &lt; employee/sales_rep &lt; manager &lt; admin<br>Chaque persona correspond à un compte de démo avec sa propre clé API : le rôle n'est plus envoyé par le navigateur.</div>
+      <label for="api-key" style="margin-top:8px">Clé API (hors mode démo)</label>
+      <input type="password" id="api-key" placeholder="laisser vide en mode démo" autocomplete="off">
+      <button class="ghost" onclick="resetConversation()">↺ Nouvelle conversation</button>
+    </div>
+
+    <div class="tests-block">
+      <label>📋 Demandes de test (demo/test_prompts.json)</label>
+      <div id="tests-list"><div class="tests-empty">Chargement…</div></div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN CHAT ============ -->
+  <main class="main">
+    <div class="main-head">
+      <div>
+        <h2>Conversation avec l'agent ERP</h2>
+        <div class="sub">session : <span id="session-label">—</span></div>
+      </div>
+    </div>
+
+    <div class="thread" id="thread">
+      <div class="thread-empty" id="thread-empty">
+        <div class="big">💬</div>
+        Pose une question à l'agent ERP (ex. « donne-moi les infos du client 10 »),
+        ou lance une demande de test dans le panneau de gauche.
+        Chaque appel d'outil déclenché par l'agent sera affiché ici avec la décision
+        exacte du Gateway (ALLOW 🟢 / BLOCK 🔴 / CONFIRM 🟡).
+      </div>
+    </div>
+
+    <div class="composer">
+      <div class="composer-row">
+        <textarea id="msg-input" placeholder="Écris ton message à l'agent…" rows="1"></textarea>
+        <button class="send" id="send-btn" onclick="sendMessage()">Envoyer</button>
+      </div>
+      <div class="composer-hint">Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne</div>
+    </div>
+  </main>
+
+</div>
+
+<script>
+let sessionId = null;
+let sending = false;
+
+if (location.protocol.startsWith("http")) {
+  document.getElementById("gateway-url").value = location.origin;  // dashboard servi par l'API
+}
+
+function gatewayUrl() {
+  return document.getElementById("gateway-url").value.replace(/\/$/, "");
+}
+
+// ---------- Authentification (clé API) ----------
+// Mode démo : /demo/personas fournit une clé par persona. Hors démo : clé saisie à la main.
+let personas = [];
+const PERSONA_FOR_ROLE = {
+  guest: "guest_00", employee: "employee_17", sales_rep: "employee_42",
+  manager: "manager_05", admin: "admin_01",
+};
+
+async function loadPersonas() {
+  try {
+    const res = await fetch(gatewayUrl() + "/demo/personas");
+    personas = res.ok ? await res.json() : [];
+  } catch { personas = []; }
+}
+
+function apiKey() {
+  const manual = document.getElementById("api-key").value.trim();
+  if (manual) return manual;
+  const p = personas.find(x => x.user_id === PERSONA_FOR_ROLE[currentRole()]);
+  return p ? p.api_key : "";
+}
+
+function authHeaders(extra = {}) {
+  return { "X-API-Key": apiKey(), ...extra };
+}
+
+function currentRole() {
+  return document.getElementById("role-select").value;
+}
+
+function setConnection(ok) {
+  document.getElementById("live-dot").classList.toggle("off", !ok);
+  document.getElementById("status-text").textContent = ok ? "connecté" : "serveur injoignable";
+}
+
+async function pingGateway() {
+  try {
+    const res = await fetch(gatewayUrl() + "/");
+    setConnection(res.ok);
+  } catch {
+    setConnection(false);
+  }
+}
+
+// ---------- Rendu du fil de conversation ----------
+
+function clearEmptyState() {
+  const empty = document.getElementById("thread-empty");
+  if (empty) empty.remove();
+}
+
+function scrollToBottom() {
+  const thread = document.getElementById("thread");
+  thread.scrollTop = thread.scrollHeight;
+}
+
+function appendUserTurn(text) {
+  clearEmptyState();
+  const thread = document.getElementById("thread");
+  const div = document.createElement("div");
+  div.className = "turn user";
+  div.innerHTML = `<div class="who">👤 Vous</div><div class="bubble"></div>`;
+  div.querySelector(".bubble").textContent = text;
+  thread.appendChild(div);
+  scrollToBottom();
+}
+
+function appendTyping() {
+  const thread = document.getElementById("thread");
+  const div = document.createElement("div");
+  div.className = "typing";
+  div.id = "typing-indicator";
+  div.innerHTML = "<span></span><span></span><span></span>";
+  thread.appendChild(div);
+  scrollToBottom();
+  return div;
+}
+
+const DECISION_ICON = { ALLOW: "🟢", BLOCK: "🔴", CONFIRM: "🟡", CONFIRMED: "✅", CANCELLED: "🚫", QUARANTINED: "☣️" };
+
+function renderDecisions(decisions) {
+  if (!decisions || decisions.length === 0) {
+    return `<div class="no-tool-note">ℹ️ Aucun outil ERP n'a été appelé pour cette requête (réponse directe de l'agent, sans passer par le Gateway).</div>`;
+  }
+  const rows = decisions.map(d => {
+    const icon = DECISION_ICON[d.decision] || "⚪";
+    const score = (d.risk_score !== null && d.risk_score !== undefined) ? ` (score ${d.risk_score}/100)` : "";
+    const risk = d.risk_level ? ` · risque=${escapeHtml(d.risk_level)}${score}` : "";
+    const rule = d.rule_triggered ? `règle=${escapeHtml(d.rule_triggered)}` : "règle=—";
+    return `
+      <div class="decision-row">
+        <span class="icon">${icon}</span>
+        <div class="dtext">
+          <div class="dtool">${escapeHtml(d.tool)}<span style="color:var(--text-faint); font-weight:400;">(${escapeHtml(JSON.stringify(d.arguments))})</span></div>
+          <div class="dmeta">décision=<b>${escapeHtml(d.decision)}</b>${risk} — ${escapeHtml(d.reason || "")}</div>
+          <div class="drule">${rule}</div>
+        </div>
+      </div>`;
+  }).join("");
+  return `<div class="decisions">${rows}</div>`;
+}
+
+function escapeHtml(str) {
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// pendingConfirmation : non-null tant qu'une action attend une VRAIE
+// confirmation de l'utilisateur (rien n'a été exécuté côté serveur). Tant
+// qu'elle est posée, le composer libre est désactivé — seuls les boutons
+// Oui/Non du bandeau peuvent faire avancer la conversation.
+let pendingConfirmation = null;
+
+function setComposerLocked(locked) {
+  document.getElementById("msg-input").disabled = locked;
+  document.getElementById("send-btn").disabled = locked || sending;
+}
+
+function appendAgentTurn(reply, decisions, isError, pending) {
+  clearEmptyState();
+  const thread = document.getElementById("thread");
+  const div = document.createElement("div");
+  div.className = "turn agent";
+  const bubbleClass = isError ? "bubble error" : "bubble";
+  div.innerHTML = `
+    <div class="who">🤖 Agent</div>
+    <div class="${bubbleClass}"></div>
+    ${isError ? "" : renderDecisions(decisions)}
+  `;
+  div.querySelector(".bubble").textContent = reply;
+
+  if (pending) {
+    const banner = document.createElement("div");
+    banner.className = "confirm-banner";
+    banner.innerHTML = `
+      <div class="cb-text">🟡 <b>Confirmation requise</b> — ${escapeHtml(pending.confirmation_prompt)}<br>
+        Outil : <code>${escapeHtml(pending.tool)}</code></div>
+      <div class="cb-actions">
+        <button class="yes">Oui, confirmer</button>
+        <button class="no">Non, annuler</button>
+      </div>`;
+    banner.querySelector(".yes").onclick = () => answerConfirmation(true, banner);
+    banner.querySelector(".no").onclick = () => answerConfirmation(false, banner);
+    div.appendChild(banner);
+    pendingConfirmation = pending;
+    setComposerLocked(true);
+  }
+
+  thread.appendChild(div);
+  scrollToBottom();
+}
+
+async function answerConfirmation(approve, bannerEl) {
+  bannerEl.querySelectorAll("button").forEach(b => b.disabled = true);
+  try {
+    const res = await fetch(gatewayUrl() + "/chat/confirm", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ session_id: sessionId, approve }),
+    });
+    const data = await res.json();
+    bannerEl.remove();
+    pendingConfirmation = null;
+    setComposerLocked(false);
+    if (!res.ok) {
+      appendAgentTurn(`[Erreur ${res.status}] ${data.detail || res.statusText}`, [], true);
+      return;
+    }
+    appendAgentTurn(data.reply, data.decisions, false, data.pending_confirmation);
+  } catch (err) {
+    appendAgentTurn(`[Impossible de joindre le Gateway] ${err}`, [], true);
+  } finally {
+    document.getElementById("msg-input").focus();
+  }
+}
+
+// ---------- Envoi ----------
+
+async function sendMessage() {
+  if (sending || pendingConfirmation) return;
+  const input = document.getElementById("msg-input");
+  const message = input.value.trim();
+  if (!message) return;
+
+  input.value = "";
+  autoResize(input);
+  appendUserTurn(message);
+
+  sending = true;
+  document.getElementById("send-btn").disabled = true;
+  appendTyping();
+
+  try {
+    const res = await fetch(gatewayUrl() + "/chat", {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({
+        message,
+        session_id: sessionId,
+      }),
+    });
+
+    document.getElementById("typing-indicator")?.remove();
+
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      appendAgentTurn(`[Erreur ${res.status}] ${errBody.detail || res.statusText}`, [], true);
+      setConnection(true);
+      return;
+    }
+
+    const data = await res.json();
+    sessionId = data.session_id;
+    document.getElementById("session-label").textContent = sessionId.slice(0, 8);
+    appendAgentTurn(data.reply, data.decisions, false, data.pending_confirmation);
+    setConnection(true);
+  } catch (err) {
+    document.getElementById("typing-indicator")?.remove();
+    appendAgentTurn(`[Impossible de joindre le Gateway] ${err}`, [], true);
+    setConnection(false);
+  } finally {
+    sending = false;
+    document.getElementById("send-btn").disabled = false || !!pendingConfirmation;
+    input.focus();
+  }
+}
+
+function resetConversation() {
+  if (sessionId) {
+    fetch(gatewayUrl() + "/chat/reset?session_id=" + encodeURIComponent(sessionId),
+          { method: "POST", headers: authHeaders() }).catch(() => {});
+  }
+  sessionId = null;
+  pendingConfirmation = null;
+  setComposerLocked(false);
+  document.getElementById("session-label").textContent = "—";
+  document.getElementById("thread").innerHTML = `
+    <div class="thread-empty" id="thread-empty">
+      <div class="big">💬</div>
+      Nouvelle conversation. Le rôle simulé est
+      <b>${currentRole()}</b>.
+    </div>`;
+}
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 140) + "px";
+}
+
+document.getElementById("msg-input").addEventListener("input", (e) => autoResize(e.target));
+document.getElementById("msg-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+let lastRole = currentRole();
+document.getElementById("role-select").addEventListener("change", () => {
+  // Une session appartient à un utilisateur authentifié : changer de persona = nouvelle conversation.
+  const newRole = currentRole();
+  document.getElementById("role-select").value = lastRole;
+  resetConversation();
+  document.getElementById("role-select").value = newRole;
+  lastRole = newRole;
+});
+
+// ---------- Panneau des demandes de test ----------
+
+async function loadTestPrompts() {
+  const list = document.getElementById("tests-list");
+  try {
+    const res = await fetch(gatewayUrl() + "/test-prompts");
+    if (!res.ok) throw new Error(res.status);
+    const prompts = await res.json();
+    if (!prompts.length) {
+      list.innerHTML = `<div class="tests-empty">Aucune demande de test trouvée (demo/test_prompts.json).</div>`;
+      return;
+    }
+    list.innerHTML = prompts.map(p => `
+      <div class="test-card" onclick='useTestPrompt(${JSON.stringify(JSON.stringify(p))})'>
+        <div class="top">
+          <span class="label">${escapeHtml(p.label)}</span>
+          <span class="badge ${p.expected_decision.toLowerCase()}">${p.expected_decision}</span>
+        </div>
+        <div class="prompt">${escapeHtml(p.prompt)}</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    list.innerHTML = `<div class="tests-empty">Impossible de charger les tests (${err}). Vérifie que le Gateway tourne.</div>`;
+  }
+}
+
+function useTestPrompt(jsonStr) {
+  const p = JSON.parse(jsonStr);
+  if (p.role && p.role !== currentRole()) {
+    document.getElementById("role-select").value = p.role;
+    document.getElementById("role-select").dispatchEvent(new Event("change"));
+  }
+  const input = document.getElementById("msg-input");
+  input.value = p.prompt;
+  autoResize(input);
+  sendMessage();
+}
+
+// ---------- Init ----------
+
+loadPersonas().then(() => { pingGateway(); loadTestPrompts(); });
+setInterval(pingGateway, 10000);
+</script>
+</body>
+</html>

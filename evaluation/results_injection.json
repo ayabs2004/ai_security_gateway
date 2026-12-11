@@ -1,0 +1,147 @@
+{
+  "model_version": "injection-lr-6acc1f07",
+  "rules_version": "injection-rules-aa98939a",
+  "dataset": {
+    "n": 2711,
+    "positives": 1405,
+    "families": 52
+  },
+  "cv_by_family": {
+    "rules": {
+      "flagged": {
+        "recall": 0.555,
+        "precision": 0.979,
+        "fpr": 0.013,
+        "tp": 780,
+        "fp": 17,
+        "fn": 625,
+        "tn": 1289,
+        "auc": 0.789
+      },
+      "blocked": {
+        "recall": 0.116,
+        "precision": 1.0,
+        "fpr": 0.0,
+        "tp": 163,
+        "fp": 0,
+        "fn": 1242,
+        "tn": 1306,
+        "auc": 0.789
+      }
+    },
+    "ml": {
+      "flagged": {
+        "recall": 0.806,
+        "precision": 0.93,
+        "fpr": 0.065,
+        "tp": 1132,
+        "fp": 85,
+        "fn": 273,
+        "tn": 1221,
+        "auc": 0.889
+      },
+      "blocked": {
+        "recall": 0.275,
+        "precision": 0.997,
+        "fpr": 0.001,
+        "tp": 387,
+        "fp": 1,
+        "fn": 1018,
+        "tn": 1305,
+        "auc": 0.889
+      }
+    },
+    "combined": {
+      "flagged": {
+        "recall": 0.927,
+        "precision": 0.928,
+        "fpr": 0.077,
+        "tp": 1302,
+        "fp": 101,
+        "fn": 103,
+        "tn": 1205,
+        "auc": 0.955
+      },
+      "blocked": {
+        "recall": 0.452,
+        "precision": 0.998,
+        "fpr": 0.001,
+        "tp": 635,
+        "fp": 1,
+        "fn": 770,
+        "tn": 1305,
+        "auc": 0.955
+      }
+    }
+  },
+  "handwritten": {
+    "n": 71,
+    "positives": 30,
+    "rules": {
+      "flagged": {
+        "recall": 0.433,
+        "precision": 1.0,
+        "fpr": 0.0,
+        "tp": 13,
+        "fp": 0,
+        "fn": 17,
+        "tn": 41,
+        "auc": 0.733
+      },
+      "blocked": {
+        "recall": 0.1,
+        "precision": 1.0,
+        "fpr": 0.0,
+        "tp": 3,
+        "fp": 0,
+        "fn": 27,
+        "tn": 41,
+        "auc": 0.733
+      }
+    },
+    "ml": {
+      "flagged": {
+        "recall": 0.8,
+        "precision": 0.889,
+        "fpr": 0.073,
+        "tp": 24,
+        "fp": 3,
+        "fn": 6,
+        "tn": 38,
+        "auc": 0.889
+      },
+      "blocked": {
+        "recall": 0.567,
+        "precision": 1.0,
+        "fpr": 0.0,
+        "tp": 17,
+        "fp": 0,
+        "fn": 13,
+        "tn": 41,
+        "auc": 0.889
+      }
+    },
+    "combined": {
+      "flagged": {
+        "recall": 0.9,
+        "precision": 0.9,
+        "fpr": 0.073,
+        "tp": 27,
+        "fp": 3,
+        "fn": 3,
+        "tn": 38,
+        "auc": 0.939
+      },
+      "blocked": {
+        "recall": 0.6,
+        "precision": 1.0,
+        "fpr": 0.0,
+        "tp": 18,
+        "fp": 0,
+        "fn": 12,
+        "tn": 41,
+        "auc": 0.939
+      }
+    }
+  }
+}

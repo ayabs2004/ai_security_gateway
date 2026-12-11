@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Security Gateway</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0F1417;
+    --surface: #161C21;
+    --surface-raised: #1C232A;
+    --border: #262F37;
+    --text: #E7EDF1;
+    --text-muted: #8B99A3;
+    --text-faint: #5B6771;
+    --teal: #22B8A6;
+    --teal-dim: rgba(34, 184, 166, 0.14);
+    --red: #E5484D;
+    --red-dim: rgba(229, 72, 77, 0.14);
+    --amber: #E8A33D;
+    --amber-dim: rgba(232, 163, 61, 0.14);
+    --green: #3FB950;
+    --green-dim: rgba(63, 185, 80, 0.14);
+    --font-sans: 'Inter', -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .title-block h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .title-block p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
+  .header-actions { display: flex; align-items: center; gap: 12px; }
+
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px var(--green-dim);
+  }
+
+  .live-dot.off { background: var(--text-faint); box-shadow: none; }
+
+  #status-text { font-size: 13px; color: var(--text-muted); font-family: var(--font-mono); }
+
+  button.refresh {
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: var(--font-sans);
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  button.refresh:hover { border-color: var(--teal); }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px 20px;
+  }
+
+  .stat-card .num {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .stat-card .label {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  .stat-card.accent-red .num { color: var(--red); }
+  .stat-card.accent-amber .num { color: var(--amber); }
+  .stat-card.accent-teal .num { color: var(--teal); }
+
+  section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .section-head {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .section-head h2 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .section-head .count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-faint);
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 12px 20px;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  td.mono, .mono { font-family: var(--font-mono); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+  }
+
+  .badge.allow, .badge.low { background: var(--green-dim); color: var(--green); }
+  .badge.confirm, .badge.medium, .badge.sanitize { background: var(--amber-dim); color: var(--amber); }
+  .badge.block, .badge.high, .badge.critical, .badge.quarantined { background: var(--red-dim); color: var(--red); }
+  .badge.confirmed { background: var(--green-dim); color: var(--green); }
+  .badge.cancelled { background: var(--surface-raised); color: var(--text-muted); }
+
+  .empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-faint);
+    font-size: 13px;
+  }
+
+  .incident-card {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .incident-card:last-child { border-bottom: none; }
+
+  .incident-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .incident-id { font-family: var(--font-mono); color: var(--text-muted); font-size: 12px; }
+  .incident-type { font-weight: 600; font-size: 14px; margin-top: 2px; }
+  .incident-narrative { color: var(--text-muted); font-size: 13px; margin-top: 6px; }
+  .incident-meta { font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); margin-top: 8px; }
+
+  /* --- Chaîne d'attaque --- */
+  .incident-card.has-chain { cursor: default; }
+  .incident-head { display: flex; align-items: center; gap: 8px; }
+  .badge.src { background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--border); }
+  button.chain-toggle {
+    margin-top: 10px; background: none; border: 1px solid var(--border); color: var(--text);
+    padding: 5px 11px; border-radius: 6px; font: 500 12px var(--font-sans); cursor: pointer;
+  }
+  button.chain-toggle:hover, button.chain-toggle:focus-visible { border-color: var(--teal); outline: none; }
+  button.chain-toggle[aria-expanded="true"] { border-color: var(--teal); color: var(--teal); }
+
+  .chain { margin-top: 14px; display: none; }
+  .chain.open { display: block; }
+
+  /* Bandeau des 6 étapes, toujours dans l'ordre d'avancement d'une attaque : on voit d'un coup
+     d'œil jusqu'où la chaîne est allée. */
+  .killchain { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-bottom: 16px; }
+  .kc-seg { border-top: 3px solid var(--border); padding-top: 6px; font-size: 11px; line-height: 1.3; color: var(--text-faint); }
+  .kc-seg.hit { border-top-color: var(--amber); color: var(--text); }
+  .kc-seg.hit.stop { border-top-color: var(--red); }
+  .kc-seg.stop .kc-mitre, .kc-seg.hit .kc-mitre { color: var(--text-muted); }
+  .kc-mitre { display: block; font-family: var(--font-mono); font-size: 11px; margin-top: 2px; color: var(--text-faint); }
+
+  .steps { list-style: none; border-left: 2px solid var(--border); margin-left: 6px; }
+  .step { position: relative; padding: 0 0 14px 18px; }
+  .step:last-child { padding-bottom: 0; }
+  .step::before {
+    content: ""; position: absolute; left: -6px; top: 4px; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--amber); border: 2px solid var(--surface);
+  }
+  .step.d-block::before { background: var(--red); }
+  .step.d-allow::before { background: var(--green); }
+  .step-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+  .step-time { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+  .step-stage { font-weight: 600; }
+  .step-meta { font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); margin-top: 3px; }
+  .step-detail { font-size: 12px; color: var(--text-muted); margin-top: 4px; max-width: 80ch; }
+
+  .reco { margin-top: 14px; font-size: 12px; color: var(--text-muted); }
+  .reco ul { margin: 4px 0 0 18px; }
+
+  @media (max-width: 640px) {
+    .killchain { grid-template-columns: repeat(3, 1fr); row-gap: 10px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .chain.open { animation: chain-in .18s ease-out; }
+    @keyframes chain-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  }
+
+  footer {
+    margin-top: 32px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="title-block">
+      <h1>AI Security Gateway</h1>
+      <p>Vue d'ensemble — Firewall, Data Leak Prevention & Security Analyst</p>
+    </div>
+    <div class="header-actions">
+      <span class="live-dot off" id="live-dot"></span>
+      <span id="status-text">connexion...</span>
+      <button class="refresh" onclick="refreshAll()">Actualiser</button>
+    </div>
+  </header>
+
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-card"><div class="num">—</div><div class="label">Appels d'outils vérifiés</div></div>
+    <div class="stat-card accent-red"><div class="num">—</div><div class="label">Actions bloquées</div></div>
+    <div class="stat-card accent-amber"><div class="num">—</div><div class="label">Confirmations requises</div></div>
+    <div class="stat-card accent-teal"><div class="num">—</div><div class="label">Actions autorisées</div></div>
+    <div class="stat-card accent-red"><div class="num">—</div><div class="label">Incidents</div></div>
+  </div>
+
+  <section>
+    <div class="section-head">
+      <h2>🔧 Activité des agents (Firewall)</h2>
+      <span class="count" id="events-count"></span>
+    </div>
+    <div id="events-body"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>🔐 Scans de données (Data Leak Prevention)</h2>
+      <span class="count" id="dlp-count"></span>
+    </div>
+    <div id="dlp-body"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>🚨 Incidents et chaînes d'attaque</h2>
+      <span class="count" id="incidents-count"></span>
+    </div>
+    <div id="incidents-body"></div>
+  </section>
+
+  <footer>
+    Connecté à <span class="mono" id="gateway-url-label"></span> · Rafraîchissement automatique toutes les 10s
+  </footer>
+
+</div>
+
+<script>
+const GATEWAY_URL = location.protocol.startsWith("http") ? location.origin : "http://localhost:8000";
+document.getElementById("gateway-url-label").textContent = GATEWAY_URL;
+
+function emptyState(message) {
+  return `<div class="empty">${message}</div>`;
+}
+
+function fmtTime(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  } catch { return iso; }
+}
+
+// Échappement systématique : les champs affichés (raison, utilisateur, destinataire...)
+// peuvent contenir du texte contrôlé par un attaquant -> jamais d'HTML brut (XSS stocké).
+function esc(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function cls(v) { return String(v ?? "").toLowerCase().replace(/[^a-z_-]/g, ""); }
+
+// Le dashboard exige un rôle manager. Mode démo : clé du persona manager ; sinon saisie.
+let API_KEY = sessionStorage.getItem("gw_api_key") || "";
+async function ensureApiKey() {
+  if (API_KEY) return;
+  try {
+    const res = await fetch(GATEWAY_URL + "/demo/personas");
+    if (res.ok) {
+      const personas = await res.json();
+      const mgr = personas.find(p => p.role === "manager");
+      if (mgr) { API_KEY = mgr.api_key; return; }
+    }
+  } catch {}
+  API_KEY = prompt("Clé API (rôle manager minimum) :") || "";
+  sessionStorage.setItem("gw_api_key", API_KEY);
+}
+
+async function fetchJSON(path) {
+  await ensureApiKey();
+  const res = await fetch(GATEWAY_URL + path, { headers: { "X-API-Key": API_KEY } });
+  if (res.status === 401) { sessionStorage.removeItem("gw_api_key"); API_KEY = ""; }
+  if (!res.ok) throw new Error(`${path} -> ${res.status}`);
+  return res.json();
+}
+
+function renderStats(stats) {
+  const cards = document.querySelectorAll(".stat-card .num");
+  cards[0].textContent = stats.total_events ?? 0;
+  cards[1].textContent = stats.blocked ?? 0;
+  cards[2].textContent = stats.confirmed ?? 0;
+  cards[3].textContent = stats.allowed ?? 0;
+  cards[4].textContent = stats.incidents ?? 0;
+  cards[4].parentElement.title = `Dont ${stats.correlated_incidents ?? 0} construits automatiquement à partir des événements du Gateway`;
+  cards[3].parentElement.title = `Surveillées (score 30-59) : ${stats.monitored ?? 0} · latence moyenne : ${stats.avg_latency_ms ?? "n/a"} ms`;
+}
+
+function renderEvents(events) {
+  document.getElementById("events-count").textContent = events.length + " événement(s)";
+  if (events.length === 0) {
+    document.getElementById("events-body").innerHTML = emptyState(
+      "Aucun appel d'outil enregistré. Lance `python demo/run_demo.py` pour générer des exemples."
+    );
+    return;
+  }
+  const rows = events.map(e => `
+    <tr>
+      <td class="mono">${esc(fmtTime(e.timestamp))}</td>
+      <td>${esc(e.user_id)}</td>
+      <td class="mono">${esc(e.tool_name)}</td>
+      <td><span class="badge ${cls(e.decision)}">${esc(e.decision)}</span></td>
+      <td class="mono">${e.risk_score ?? "—"}</td>
+      <td>${esc(e.reason)}</td>
+    </tr>
+  `).join("");
+  document.getElementById("events-body").innerHTML = `
+    <table>
+      <thead><tr><th>Horodatage</th><th>Utilisateur</th><th>Outil</th><th>Décision</th><th>Risque</th><th>Raison</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function renderDlp(events) {
+  document.getElementById("dlp-count").textContent = events.length + " scan(s)";
+  if (events.length === 0) {
+    document.getElementById("dlp-body").innerHTML = emptyState(
+      "Aucun scan effectué. Lance `python demo/run_demo_dlp.py` pour générer des exemples."
+    );
+    return;
+  }
+  const rows = events.map(e => `
+    <tr>
+      <td class="mono">${esc(fmtTime(e.timestamp))}</td>
+      <td>${esc(e.user_id)}</td>
+      <td class="mono">${esc(e.total_entities)}</td>
+      <td><span class="badge ${cls(e.sensitivity_score)}">${esc(e.sensitivity_score)}</span></td>
+      <td><span class="badge ${cls(e.action)}">${esc(e.action)}</span></td>
+    </tr>
+  `).join("");
+  document.getElementById("dlp-body").innerHTML = `
+    <table>
+      <thead><tr><th>Horodatage</th><th>Utilisateur</th><th>Entités PII</th><th>Sensibilité</th><th>Action</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// Les 6 étapes d'une attaque, dans l'ordre d'avancement (identiques à analyst/correlation.py).
+const STAGES = [
+  ["initial_access", "Détournement de l'agent", "ATLAS T0051"],
+  ["collection", "Collecte de données", "T1213"],
+  ["privilege_abuse", "Abus de privilèges", "T1548"],
+  ["credential_exposure", "Identifiants exposés", "T1552"],
+  ["impact", "Action destructrice", "T1485"],
+  ["exfiltration", "Exfiltration", "T1567"],
+];
+const STOPPED = new Set(["BLOCK", "QUARANTINED", "CANCELLED"]);
+const openChains = new Set();   // survit au rafraîchissement automatique (sinon les cartes ouvertes se refermeraient)
+
+function stepClass(decision) {
+  if (STOPPED.has(decision)) return "d-block";
+  return decision === "ALLOW" ? "d-allow" : "";
+}
+
+function renderChain(i) {
+  const reached = new Map();      // étape -> arrêtée par le Gateway ?
+  for (const s of i.chain) {
+    for (const st of [s.stage, ...(s.also || [])]) {
+      reached.set(st, (reached.get(st) || false) || STOPPED.has(s.decision));
+    }
+  }
+  const strip = STAGES.map(([key, label, mitre]) => {
+    const hit = reached.has(key);
+    const c = "kc-seg" + (hit ? " hit" : "") + (hit && reached.get(key) ? " stop" : "");
+    return `<div class="${c}">${esc(label)}<span class="kc-mitre">${esc(mitre)}</span></div>`;
+  }).join("");
+
+  const steps = i.chain.map(s => {
+    const others = (s.also || []).length ? ` (+ ${(s.also || []).map(a => esc((STAGES.find(x => x[0] === a) || [a, a])[1])).join(", ")})` : "";
+    return `
+      <li class="step ${stepClass(s.decision)}">
+        <div class="step-top">
+          <span class="step-time">${esc(fmtTime(s.timestamp))}</span>
+          <span class="step-stage">${esc(s.stage_label)}${others}</span>
+          <span class="badge ${cls(s.decision)}">${esc(s.decision)}</span>
+        </div>
+        <div class="step-meta">${esc(s.tool)} · score ${esc(s.risk_score ?? "—")} · ${esc(s.mitre_id)} ${esc(s.mitre_name)}</div>
+        ${s.detail ? `<div class="step-detail">${esc(s.detail)}</div>` : ""}
+      </li>`;
+  }).join("");
+
+  const reco = (i.recommendations || []).length
+    ? `<div class="reco">Que faire :<ul>${i.recommendations.map(r => `<li>${esc(r)}</li>`).join("")}</ul></div>` : "";
+
+  const id = esc(i.incident_id);
+  const open = openChains.has(i.incident_id);
+  return `
+    <button class="chain-toggle" data-id="${id}" aria-expanded="${open}" aria-controls="chain-${id}">
+      ${open ? "Masquer" : "Voir"} la chaîne (${i.chain.length} étape${i.chain.length > 1 ? "s" : ""})
+    </button>
+    <div class="chain ${open ? "open" : ""}" id="chain-${id}">
+      <div class="killchain">${strip}</div>
+      <ol class="steps">${steps}</ol>
+      ${reco}
+    </div>`;
+}
+
+function renderIncidents(incidents) {
+  document.getElementById("incidents-count").textContent = incidents.length + " incident(s)";
+  if (incidents.length === 0) {
+    document.getElementById("incidents-body").innerHTML = emptyState(
+      "Aucun incident. Ils apparaissent automatiquement quand le Gateway bloque ou met en attente une action suspecte. Lance `python demo/attacks/run_all.py` ou `python demo/run_demo.py` pour en générer."
+    );
+    return;
+  }
+  const cards = incidents.map(i => {
+    const hasChain = Array.isArray(i.chain) && i.chain.length > 0;
+    const src = i.source === "gateway" ? "Gateway" : "Analyste (logs)";
+    const meta = hasChain
+      ? `${esc(i.mitre_id)} · utilisateur : ${esc(i.user)} · ${esc(fmtTime(i.first_seen))} → ${esc(fmtTime(i.last_seen))}`
+      : `${esc(i.mitre_id)} · utilisateur : ${esc(i.user)} · ip : ${esc(i.ip)} · ${esc(fmtTime(i.timestamp))}`;
+    return `
+    <div class="incident-card ${hasChain ? "has-chain" : ""}">
+      <div class="incident-top">
+        <span class="incident-head"><span class="incident-id">${esc(i.incident_id)}</span><span class="badge src">${esc(src)}</span></span>
+        <span class="badge ${cls(i.severity)}">${esc(i.severity)}</span>
+      </div>
+      <div class="incident-type">${esc(i.type)}</div>
+      <div class="incident-narrative">${esc(i.narrative)}</div>
+      <div class="incident-meta">${meta}</div>
+      ${hasChain ? renderChain(i) : ""}
+    </div>`;
+  }).join("");
+  document.getElementById("incidents-body").innerHTML = cards;
+}
+
+// Délégation d'événement : les cartes sont reconstruites à chaque rafraîchissement.
+document.getElementById("incidents-body").addEventListener("click", e => {
+  const btn = e.target.closest("button.chain-toggle");
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const panel = document.getElementById("chain-" + id);
+  const open = !panel.classList.contains("open");
+  panel.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", open);
+  btn.textContent = `${open ? "Masquer" : "Voir"} la chaîne (${panel.querySelectorAll(".step").length} étape${panel.querySelectorAll(".step").length > 1 ? "s" : ""})`;
+  open ? openChains.add(id) : openChains.delete(id);
+});
+
+async function refreshAll() {
+  try {
+    const [stats, events, dlpEvents, incidents] = await Promise.all([
+      fetchJSON("/stats"),
+      fetchJSON("/events?limit=20"),
+      fetchJSON("/dlp-events?limit=20"),
+      fetchJSON("/incidents?limit=20"),
+    ]);
+    renderStats(stats);
+    renderEvents(events);
+    renderDlp(dlpEvents);
+    renderIncidents(incidents);
+
+    document.getElementById("live-dot").classList.remove("off");
+    document.getElementById("status-text").textContent = "connecté";
+  } catch (err) {
+    document.getElementById("live-dot").classList.add("off");
+    document.getElementById("status-text").textContent = "serveur injoignable";
+    console.error(err);
+  }
+}
+
+refreshAll();
+setInterval(refreshAll, 10000);
+</script>
+</body>
+</html>

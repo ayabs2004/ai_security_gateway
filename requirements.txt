@@ -1,0 +1,21 @@
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+pydantic>=2.6.0
+presidio-analyzer>=2.2.0
+presidio-anonymizer>=2.2.0
+spacy>=3.8,<3.9                 # le modèle français ci-dessous est lié à cette version mineure
+# Modèle spaCy français (scan de données personnelles) : installé AUTOMATIQUEMENT par `pip install -r requirements.txt`.
+fr_core_news_sm @ https://github.com/explosion/spacy-models/releases/download/fr_core_news_sm-3.8.0/fr_core_news_sm-3.8.0-py3-none-any.whl
+requests>=2.31.0
+scikit-learn>=1.4.0
+numpy>=1.26.0
+redis>=5.0.0            # uniquement utilisé si GATEWAY_REDIS_URL est défini
+
+# Agent LangChain (integration/) — nécessaire aussi pour /chat et les tests d'intégration :
+langchain>=1.0.0
+langchain-core>=0.3.0
+# + l'un des suivants, selon le modèle choisi (voir .env.example) :
+# langchain-ollama>=0.2.0      # modèle local via Ollama, sans clé API
+# langchain-google-genai>=2.0.0
+# langchain-anthropic>=0.3.0
+# langchain-openai>=0.3.0
